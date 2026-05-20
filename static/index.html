@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1A1A1A" />
+  <title>DMXcat</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== Top Bar ===== -->
+  <header id="top-bar">
+    <div id="app-name">DMX<span>cat</span></div>
+    <button id="scan-btn" onclick="startScan()">Scan</button>
+  </header>
+
+  <!-- ===== Status Banner ===== -->
+  <div id="status-banner" class="disconnected">
+    <div class="status-dot"></div>
+    <span id="status-text">Connecting…</span>
+  </div>
+
+  <!-- ===== Main Content (device list) ===== -->
+  <main id="main-content">
+    <!-- Empty state shown when no devices -->
+    <div id="empty-state">
+      <div class="empty-icon">&#128268;</div>
+      <p>Tap Scan to discover fixtures</p>
+      <small>RDM devices on the DMX line will appear here</small>
+    </div>
+
+    <!-- Device cards injected here -->
+    <div id="device-list" hidden></div>
+  </main>
+
+  <!-- ===== Detail View (slides in from right) ===== -->
+  <div id="detail-view" role="dialog" aria-modal="true" aria-label="Device detail">
+    <!-- Detail Top Bar -->
+    <div id="detail-topbar">
+      <button id="back-btn" onclick="closeDetail()" aria-label="Back">
+        &#8249; Back
+      </button>
+      <span id="detail-title">Device</span>
+    </div>
+
+    <!-- Detail Body -->
+    <div id="detail-content">
+
+      <!-- Meta: UID + Manufacturer -->
+      <div class="detail-meta">
+        <div class="detail-meta-row">
+          <span class="meta-key">UID</span>
+          <span class="meta-val" id="detail-uid">—</span>
+        </div>
+        <div class="detail-meta-row">
+          <span class="meta-key">Manufacturer</span>
+          <span class="meta-val" id="detail-manufacturer">—</span>
+        </div>
+      </div>
+
+      <!-- DMX Address Section -->
+      <div class="section-label">DMX ADDRESS</div>
+      <div class="section-card">
+        <div class="address-row">
+          <button class="stepper-btn" onclick="stepAddress(-1)" aria-label="Decrease address">&#8722;</button>
+          <input
+            id="address-input"
+            type="number"
+            min="1"
+            max="512"
+            value="1"
+            inputmode="numeric"
+            aria-label="DMX start address"
+          />
+          <button class="stepper-btn" onclick="stepAddress(1)" aria-label="Increase address">&#43;</button>
+        </div>
+        <p class="footprint-note" id="footprint-note">Footprint: — channels</p>
+        <button id="set-address-btn" class="set-btn" onclick="setAddress()">Set Address</button>
+      </div>
+
+      <!-- Personality Section -->
+      <div class="section-label">PERSONALITY</div>
+      <div class="section-card">
+        <select id="personality-select" aria-label="Personality"></select>
+        <button id="set-personality-btn" class="set-btn" onclick="setPersonality()">Set Personality</button>
+      </div>
+
+    </div><!-- /detail-content -->
+  </div><!-- /detail-view -->
+
+  <!-- ===== Toast ===== -->
+  <div id="toast" role="alert" aria-live="assertive"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
