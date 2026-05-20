@@ -34,14 +34,17 @@ class PersonalityBody(BaseModel):
     @field_validator("personality")
     @classmethod
     def validate_personality(cls, v: int) -> int:
-        if v < 1:
-            raise ValueError("personality must be >= 1")
+        if v < 1 or v > 255:
+            raise ValueError("personality must be between 1 and 255")
         return v
 
 
 def _hex_to_uid(uid_hex: str) -> bytes:
     """Convert a 12-character hex string back to 6-byte UID."""
-    return bytes.fromhex(uid_hex)
+    b = bytes.fromhex(uid_hex)
+    if len(b) != 6:
+        raise ValueError(f"UID must be 12 hex characters, got {len(uid_hex)}")
+    return b
 
 
 @router.post("/device/{uid}/address")

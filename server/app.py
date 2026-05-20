@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -22,7 +23,7 @@ async def lifespan(app: FastAPI):
         port = serial_manager.open()
         logger.info("Serial port opened: %s", port)
 
-        fw = serial_manager.get_firmware_version()
+        fw = await asyncio.to_thread(serial_manager.get_firmware_version)
         if fw is None:
             logger.warning("Could not read firmware version from device.")
         else:
@@ -43,6 +44,7 @@ async def lifespan(app: FastAPI):
     app.state.ws_manager = WebSocketManager()
     app.state.devices: dict = {}
     app.state.src_uid = generate_controller_uid()
+    app.state.scan_in_progress = False
 
     yield
 

@@ -1,5 +1,6 @@
-from fastapi import WebSocket
 import asyncio
+
+from fastapi import WebSocket
 
 
 class WebSocketManager:
