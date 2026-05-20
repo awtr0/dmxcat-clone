@@ -189,11 +189,11 @@ void loop() {
 
   // Read data payload with timeout
   uint8_t data[MAX_FRAME_DATA] = {0};
-  unsigned long frameStartTime = millis();
+  unsigned long byteStartTime = millis();
 
   for (uint16_t i = 0; i < dataLen; i++) {
     // Wait for next data byte with timeout
-    unsigned long byteStartTime = millis();
+    byteStartTime = millis();
     while (!Serial.available()) {
       if (millis() - byteStartTime > SERIAL_BUFFER_TIMEOUT) {
         return;  // Timeout waiting for data byte
@@ -300,9 +300,14 @@ void handleSendRDM(uint8_t* data, uint16_t dataLen) {
   unsigned long startTime = millis();
   uint8_t responseBuffer[256] = {0};
   uint16_t responseLen = 0;
+  bool responseStarted = false;
 
   while (millis() - startTime < RDM_RESPONSE_TIMEOUT) {
     if (Serial1.available()) {
+      if (!responseStarted) {
+        responseStarted = true;
+        startTime = millis();  // Reset only when first byte arrives
+      }
       // Read response byte
       responseBuffer[responseLen] = Serial1.read();
       responseLen++;
@@ -311,9 +316,6 @@ void handleSendRDM(uint8_t* data, uint16_t dataLen) {
       if (responseLen >= 255) {
         break;
       }
-
-      // Reset timeout on each byte received (to allow multi-byte responses)
-      startTime = millis();
     }
   }
 
@@ -333,7 +335,7 @@ void handleGetParams() {
   // Byte 0: Protocol version (0x01)
   // Byte 1: Firmware version MSB (0x2C = 44 decimal, version 1.44)
   // Byte 2: Firmware version LSB (0x00)
-  // Byte 3: DMX break time (232µs, encoded as byte)
+  // Byte 3: DMX break time (176µs, encoded as byte)
   // Byte 4: MAB time (12µs, encoded as byte)
   // Byte 5: RDM response time (232µs, lower byte)
   // Byte 6: RDM response time (1000µs, upper byte = 0x03)
