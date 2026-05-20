@@ -13,6 +13,7 @@ let serialConnected = false; // whether the server has a live serial port
 // WebSocket
 // ============================================================
 function connectWS() {
+  if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) return;
   ws = new WebSocket(`ws://${location.host}/ws`);
 
   ws.onopen = () => {
@@ -75,7 +76,15 @@ async function startScan() {
 
   try {
     const res = await fetch('/scan', { method: 'POST' });
-    if (!res.ok) {
+    if (res.ok) {
+      // Scan started successfully — serial port is confirmed live
+      serialConnected = true;
+      updateConnectionBanner(true, true);
+      // Progress events will arrive over WS; scan_complete resets the button
+    } else if (res.status === 409) {
+      resetScanButton();
+      showToast('Scan already in progress');
+    } else {
       const body = await res.json().catch(() => ({}));
       const msg = body.error || `Scan failed (${res.status})`;
       showToast(msg);
@@ -85,7 +94,6 @@ async function startScan() {
       }
       resetScanButton();
     }
-    // On 200: progress events will arrive over WS; scan_complete resets the button
   } catch (err) {
     showToast('Could not reach server');
     resetScanButton();
@@ -175,6 +183,12 @@ function renderDeviceList() {
   list.innerHTML = keys.map(uid => buildCardHTML(devices[uid])).join('');
 }
 
+// Event delegation: single listener on the device list handles all card clicks
+document.getElementById('device-list').addEventListener('click', (e) => {
+  const card = e.target.closest('.device-card[data-uid]');
+  if (card) openDetail(card.dataset.uid);
+});
+
 function buildCardHTML(device) {
   const label = escHtml(device.label || '(unnamed)');
   const manufacturer = escHtml(device.manufacturer || '');
@@ -195,7 +209,7 @@ function buildCardHTML(device) {
   }
 
   return `
-    <div class="device-card" onclick="openDetail('${escHtml(device.uid)}')">
+    <div class="device-card" data-uid="${escHtml(device.uid)}">
       <div class="device-card-header">
         <span class="device-label">${label}</span>
         <span class="device-chevron">&#8250;</span>
@@ -240,8 +254,12 @@ function populateDetailView(device) {
   addrInput.value = device.address != null ? device.address : 1;
 
   // Footprint
-  const footprint = device.footprint != null ? device.footprint : '—';
-  document.getElementById('footprint-note').textContent = `Footprint: ${footprint} channel${footprint !== 1 ? 's' : ''}`;
+  const footprint = device.footprint != null ? device.footprint : null;
+  if (!footprint) {
+    document.getElementById('footprint-note').textContent = 'Footprint: —';
+  } else {
+    document.getElementById('footprint-note').textContent = `Footprint: ${footprint} channel${footprint !== 1 ? 's' : ''}`;
+  }
 
   // Personalities
   const select = document.getElementById('personality-select');
@@ -449,10 +467,11 @@ function escHtml(str) {
 // ============================================================
 window.onload = async () => {
   // Load any already-discovered devices (e.g. page refresh mid-session)
+  // NOTE: /devices always returns 200 even with no Arduino connected, so we
+  // do NOT set serialConnected here. It is set only when POST /scan succeeds.
   try {
     const res = await fetch('/devices');
     if (res.ok) {
-      serialConnected = true;
       const list = await res.json();
       list.forEach(d => { devices[d.uid] = d; });
       renderDeviceList();

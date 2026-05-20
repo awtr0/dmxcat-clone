@@ -24,13 +24,14 @@ from hardware.enttec_driver import (
     build_get_params_frame,
     parse_frame,
 )
+from config import ENTTEC_PORT, RDM_TIMEOUT
 
 # Keywords used to prefer matching COM ports during auto-detection.
 _PREFERRED_DESCRIPTIONS = ("Arduino", "USB Serial", "CDC", "CH340", "FTDI", "Enttec")
 
 _BAUD_RATE = 115200  # Arduino CDC interface speed (NOT the 250000 DMX wire speed)
-_TIMEOUT = 0.2       # Serial read timeout in seconds
 _EOF_BYTE = 0xE7     # Enttec frame end-of-frame byte
+# _TIMEOUT is sourced from config.RDM_TIMEOUT at runtime (imported above)
 
 
 class SerialNotFoundError(Exception):
@@ -105,10 +106,14 @@ class SerialManager:
             serial.SerialException: If the port exists but cannot be opened.
         """
         if port is None:
-            candidates = self.list_ports()
-            if not candidates:
-                raise SerialNotFoundError("No COM ports found. Is the device connected?")
-            port = candidates[0]
+            # Use the pinned port from config if one is set, otherwise auto-detect
+            if ENTTEC_PORT is not None:
+                port = ENTTEC_PORT
+            else:
+                candidates = self.list_ports()
+                if not candidates:
+                    raise SerialNotFoundError("No COM ports found. Is the device connected?")
+                port = candidates[0]
 
         self._serial = serial.Serial(
             port=port,
@@ -116,7 +121,7 @@ class SerialManager:
             bytesize=serial.EIGHTBITS,
             parity=serial.PARITY_NONE,
             stopbits=serial.STOPBITS_ONE,
-            timeout=_TIMEOUT,
+            timeout=RDM_TIMEOUT,
         )
         return port
 
@@ -143,7 +148,7 @@ class SerialManager:
             or ``None`` if the buffer is empty at timeout.
         """
         buf = bytearray()
-        deadline = time.monotonic() + _TIMEOUT
+        deadline = time.monotonic() + RDM_TIMEOUT
         while time.monotonic() < deadline:
             b = self._serial.read(1)
             if b:
